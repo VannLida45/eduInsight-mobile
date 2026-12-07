@@ -1,0 +1,415 @@
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../core/network/api_exception.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_text_styles.dart';
+import '../../../../shared/widgets/app_card.dart';
+import '../../../student/data/models/student_models.dart';
+import '../../../student/data/repositories/student_repository.dart';
+
+/// Figma `16 · Notifications` backed by `/me/notifications`,
+/// `/me/notifications/read-all`, `/me/notifications/{id}/read`, and delete.
+class NotificationsScreen extends StatefulWidget {
+  const NotificationsScreen({
+    super.key,
+    this.embedded = false,
+    this.onUnreadCountChanged,
+  });
+
+  final bool embedded;
+  final ValueChanged<int>? onUnreadCountChanged;
+
+  @override
+  State<NotificationsScreen> createState() => _NotificationsScreenState();
+}
+
+class _NotificationsScreenState extends State<NotificationsScreen> {
+  final _repository = StudentRepository();
+  static const _tabs = ['All', 'Academic', 'AI', 'System'];
+
+  bool _isLoading = true;
+  String? _error;
+  String _selectedTab = 'All';
+  List<AppNotification> _items = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadNotifications();
+  }
+
+  Future<void> _loadNotifications() async {
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
+    try {
+      final list = await _repository.getNotifications(size: 50);
+      if (!mounted) return;
+      setState(() {
+        _items = list;
+        _isLoading = false;
+      });
+      _emitUnreadCount();
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e.message;
+        _isLoading = false;
+      });
+    }
+  }
+
+  void _emitUnreadCount() {
+    final unread = _items.where((e) => !e.isRead).length;
+    widget.onUnreadCountChanged?.call(unread);
+  }
+
+  Future<void> _markAllRead() async {
+    try {
+      await _repository.markAllNotificationsRead();
+      if (!mounted) return;
+      setState(() {
+        _items = _items.map((e) => e.copyWith(isRead: true)).toList();
+      });
+      _emitUnreadCount();
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
+    }
+  }
+
+  Future<void> _markRead(AppNotification item) async {
+    if (item.isRead) return;
+    setState(() {
+      _items = _items
+          .map((e) => e.id == item.id ? e.copyWith(isRead: true) : e)
+          .toList();
+    });
+    _emitUnreadCount();
+    try {
+      await _repository.markNotificationRead(item.id);
+    } catch (_) {}
+  }
+
+  Future<void> _deleteItem(AppNotification item) async {
+    final previous = List<AppNotification>.from(_items);
+    setState(() {
+      _items = _items.where((e) => e.id != item.id).toList();
+    });
+    _emitUnreadCount();
+    try {
+      await _repository.deleteNotification(item.id);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _items = previous);
+      _emitUnreadCount();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
+    }
+  }
+
+  bool _isToday(DateTime? dt) {
+    if (dt == null) return true;
+    final now = DateTime.now();
+    return dt.year == now.year && dt.month == now.month && dt.day == now.day;
+  }
+
+  String _formatTime(DateTime? dt) {
+    if (dt == null) return '';
+    if (_isToday(dt)) return DateFormat('H:mm').format(dt);
+    return DateFormat('EEE').format(dt);
+  }
+
+  (IconData, Color, Color) _styleFor(AppNotification n) {
+    if (n.category == 'AI') {
+      return (
+        Icons.auto_awesome_rounded,
+        AppColors.primarySoft,
+        AppColors.primary,
+      );
+    }
+    if (n.category == 'System') {
+      return (
+        Icons.shield_outlined,
+        AppColors.surfaceMuted,
+        AppColors.textSecondary,
+      );
+    }
+    final lower = n.title.toLowerCase();
+    if (lower.contains('exam')) {
+      return (
+        Icons.schedule_rounded,
+        AppColors.warningSoft,
+        AppColors.warningText,
+      );
+    }
+    if (lower.contains('announcement')) {
+      return (
+        Icons.campaign_outlined,
+        AppColors.purpleSoft,
+        AppColors.purple,
+      );
+    }
+    return (
+      Icons.workspace_premium_outlined,
+      AppColors.successSoft,
+      AppColors.success,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final filtered = _selectedTab == 'All'
+        ? _items
+        : _items.where((e) => e.category == _selectedTab).toList();
+
+    final todayItems = filtered.where((e) => _isToday(e.createdAt)).toList();
+    final earlierItems = filtered.where((e) => !_isToday(e.createdAt)).toList();
+
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        bottom: false,
+        child: RefreshIndicator(
+          onRefresh: _loadNotifications,
+          color: AppColors.primary,
+          child: ListView(
+            padding: EdgeInsets.fromLTRB(
+              20,
+              10,
+              20,
+              widget.embedded ? 112 : 28,
+            ),
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Notifications',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.screenTitle,
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: _items.any((e) => !e.isRead) ? _markAllRead : null,
+                    child: const Text(
+                      'Mark all read',
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+
+              // Filter chips with counts
+              SizedBox(
+                height: 36,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: _tabs.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 8),
+                  itemBuilder: (_, index) {
+                    final tab = _tabs[index];
+                    final selected = tab == _selectedTab;
+                    final count = tab == 'All'
+                        ? _items.length
+                        : _items.where((e) => e.category == tab).length;
+                    return GestureDetector(
+                      onTap: () => setState(() => _selectedTab = tab),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        decoration: BoxDecoration(
+                          color: selected
+                              ? AppColors.primary
+                              : AppColors.surfaceMuted,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              tab,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: selected
+                                    ? Colors.white
+                                    : AppColors.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: selected
+                                    ? Colors.white.withValues(alpha: 0.22)
+                                    : AppColors.surface,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                '$count',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: selected
+                                      ? Colors.white
+                                      : AppColors.textSecondary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 18),
+
+              if (_isLoading)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 64),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (_error != null)
+                AppCard(
+                  child: Column(
+                    children: [
+                      Text(_error!, style: AppTextStyles.body),
+                      const SizedBox(height: 12),
+                      FilledButton(
+                        onPressed: _loadNotifications,
+                        child: const Text('Retry'),
+                      ),
+                    ],
+                  ),
+                )
+              else if (filtered.isEmpty)
+                const AppCard(
+                  padding: EdgeInsets.all(24),
+                  child: Center(
+                    child: Text(
+                      'You are all caught up!',
+                      style: AppTextStyles.body,
+                    ),
+                  ),
+                )
+              else ...[
+                if (todayItems.isNotEmpty) ...[
+                  const Text('Today', style: AppTextStyles.label),
+                  const SizedBox(height: 10),
+                  ...todayItems.map(_buildNotificationCard),
+                ],
+                if (earlierItems.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  const Text('Earlier', style: AppTextStyles.label),
+                  const SizedBox(height: 10),
+                  ...earlierItems.map(_buildNotificationCard),
+                ],
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNotificationCard(AppNotification item) {
+    final (icon, bg, fg) = _styleFor(item);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Dismissible(
+        key: ValueKey(item.id),
+        direction: DismissDirection.endToStart,
+        onDismissed: (_) => _deleteItem(item),
+        background: Container(
+          alignment: Alignment.centerRight,
+          padding: const EdgeInsets.symmetric(horizontal: 22),
+          decoration: BoxDecoration(
+            color: AppColors.danger,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: const Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.delete_outline_rounded, color: Colors.white),
+              SizedBox(height: 2),
+              Text(
+                'Delete',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white,
+                ),
+              ),
+            ],
+          ),
+        ),
+        child: AppCard(
+          onTap: () => _markRead(item),
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: bg,
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: Icon(icon, size: 20, color: fg),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(item.title, style: AppTextStyles.cardTitle),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          _formatTime(item.createdAt),
+                          style: AppTextStyles.caption,
+                        ),
+                        if (!item.isRead) ...[
+                          const SizedBox(width: 6),
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: const BoxDecoration(
+                              color: AppColors.primary,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(item.body, style: AppTextStyles.caption),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
