@@ -14,8 +14,23 @@ class EduInsightApp extends StatelessWidget {
       title: AppStrings.appName,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
+      scrollBehavior: const _NoStretchScrollBehavior(),
       initialRoute: AppRoutes.splash,
       onGenerateRoute: AppRouter.onGenerateRoute,
     );
   }
+}
+
+/// Turns off Android's stretch (and glow) effect when a page is pulled past
+/// its top or bottom, which squashed the content. Scrolling and pull-to-refresh
+/// still work as before.
+class _NoStretchScrollBehavior extends MaterialScrollBehavior {
+  const _NoStretchScrollBehavior();
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) => child;
 }

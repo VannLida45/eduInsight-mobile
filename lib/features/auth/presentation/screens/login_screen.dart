@@ -181,7 +181,7 @@ class _LoginScreenState extends State<LoginScreen> {
       heroChild: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const EduLogoMark(onDark: true, size: 40, fontSize: 22),
+          const EduLogoMark(onDark: true, size: 36),
           const SizedBox(height: 20),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),

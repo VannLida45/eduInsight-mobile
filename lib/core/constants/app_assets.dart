@@ -8,6 +8,10 @@ class AppAssets {
   // Example:
   // static const String logo = '$_images/logo.png';
   // static const String homeIcon = '$_icons/home.svg';
+  static const String logo = '$_images/logo.png';
+  static const String logoOnDark = '$_images/logo_on_dark.png';
+  static const String logoMark = '$_images/logo_mark.png';
+
   static const String imagesDir = _images;
   static const String iconsDir = _icons;
 }

@@ -14,8 +14,57 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen> {
+class _SplashScreenState extends State<SplashScreen>
+    with SingleTickerProviderStateMixin {
   final _authRepository = AuthRepository();
+
+  late final AnimationController _intro = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1400),
+  );
+
+  // Logo: fade + pop + slight rise.
+  late final Animation<double> _logoFade = CurvedAnimation(
+    parent: _intro,
+    curve: const Interval(0.0, 0.45, curve: Curves.easeOut),
+  );
+  late final Animation<double> _logoScale = Tween<double>(begin: 0.72, end: 1)
+      .animate(
+        CurvedAnimation(
+          parent: _intro,
+          curve: const Interval(0.0, 0.6, curve: Curves.easeOutBack),
+        ),
+      );
+  late final Animation<Offset> _logoRise = Tween<Offset>(
+    begin: const Offset(0, 0.25),
+    end: Offset.zero,
+  ).animate(
+    CurvedAnimation(
+      parent: _intro,
+      curve: const Interval(0.0, 0.6, curve: Curves.easeOutCubic),
+    ),
+  );
+
+  // Tagline slides up after the logo lands.
+  late final Animation<double> _taglineFade = CurvedAnimation(
+    parent: _intro,
+    curve: const Interval(0.45, 0.8, curve: Curves.easeOut),
+  );
+  late final Animation<Offset> _taglineRise = Tween<Offset>(
+    begin: const Offset(0, 0.6),
+    end: Offset.zero,
+  ).animate(
+    CurvedAnimation(
+      parent: _intro,
+      curve: const Interval(0.45, 0.8, curve: Curves.easeOutCubic),
+    ),
+  );
+
+  // Loader appears last.
+  late final Animation<double> _loaderFade = CurvedAnimation(
+    parent: _intro,
+    curve: const Interval(0.75, 1.0, curve: Curves.easeIn),
+  );
 
   @override
   void initState() {
@@ -23,8 +72,27 @@ class _SplashScreenState extends State<SplashScreen> {
     _bootstrap();
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_intro.isAnimating || _intro.isCompleted) return;
+    // Respect the system "remove animations" setting.
+    if (MediaQuery.of(context).disableAnimations) {
+      _intro.value = 1;
+    } else {
+      _intro.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _intro.dispose();
+    super.dispose();
+  }
+
   Future<void> _bootstrap() async {
-    await Future.delayed(const Duration(milliseconds: 850));
+    // Let the intro animation finish before leaving the splash screen.
+    await Future.delayed(const Duration(milliseconds: 1500));
     if (!mounted) return;
 
     final token = await _authRepository.storage.getAccessToken();
@@ -61,27 +129,45 @@ class _SplashScreenState extends State<SplashScreen> {
       child: Scaffold(
         body: Container(
           decoration: const BoxDecoration(gradient: AppColors.heroGradient),
-          child: const Center(
+          child: Center(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                EduLogoMark(onDark: true, size: 54, fontSize: 28),
-                SizedBox(height: 16),
-                Text(
-                  'Student Academic Portal',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                    color: AppColors.primaryTint,
+                FadeTransition(
+                  opacity: _logoFade,
+                  child: SlideTransition(
+                    position: _logoRise,
+                    child: ScaleTransition(
+                      scale: _logoScale,
+                      child: const EduLogoMark(onDark: true, size: 52),
+                    ),
                   ),
                 ),
-                SizedBox(height: 28),
-                SizedBox(
-                  width: 24,
-                  height: 24,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.2,
-                    color: Colors.white,
+                const SizedBox(height: 20),
+                FadeTransition(
+                  opacity: _taglineFade,
+                  child: SlideTransition(
+                    position: _taglineRise,
+                    child: const Text(
+                      'Student Academic Portal',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.primaryTint,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 28),
+                FadeTransition(
+                  opacity: _loaderFade,
+                  child: const SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.2,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
               ],

@@ -153,8 +153,7 @@ class _TranscriptScreenState extends State<TranscriptScreen> {
                         const Flexible(
                           child: EduLogoMark(
                             onDark: false,
-                            size: 30,
-                            fontSize: 16,
+                            size: 28,
                           ),
                         ),
                         const SizedBox(width: 8),
