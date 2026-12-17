@@ -472,11 +472,20 @@ class AppNotification {
   }
 
   static String _normalizeCategory(String raw) {
-    final upper = raw.toUpperCase();
-    if (upper.contains('AI') || upper.contains('RISK') || upper.contains('STUDY')) {
+    // Match whole words (e.g. AI_RISK_ALERT -> [AI, RISK, ALERT]) so that
+    // words which merely contain "AI" (MAINTENANCE, AVAILABLE, EMAIL) don't
+    // land in the AI tab.
+    final words = raw
+        .toUpperCase()
+        .split(RegExp(r'[^A-Z0-9]+'))
+        .where((w) => w.isNotEmpty)
+        .toSet();
+    if (words.intersection(const {'AI', 'RISK', 'STUDY'}).isNotEmpty) {
       return 'AI';
     }
-    if (upper.contains('SYSTEM') || upper.contains('AUTH') || upper.contains('SECURITY')) {
+    if (words
+        .intersection(const {'SYSTEM', 'AUTH', 'SECURITY', 'MAINTENANCE'})
+        .isNotEmpty) {
       return 'System';
     }
     return 'Academic';

@@ -155,10 +155,22 @@ class StudentRepository {
   }
 
   Future<int> getUnreadCount() async {
-    final raw = await _api.get<Map<String, dynamic>>(
-      ApiEndpoints.notificationsUnreadCount,
-    );
-    return JsonHelpers.numInt(raw, ['count', 'unreadCount', 'total']) ?? 0;
+    final raw = await _api.get<dynamic>(ApiEndpoints.notificationsUnreadCount);
+    return parseUnreadCount(raw);
+  }
+
+  /// The backend returns `{"unread": 11}`; also accept a bare number and
+  /// the other common shapes, optionally wrapped in `data`.
+  static int parseUnreadCount(dynamic raw) {
+    if (raw is num) return raw.toInt();
+    if (raw is String) return int.tryParse(raw) ?? 0;
+    final map = JsonHelpers.asMap(raw);
+    const keys = ['unread', 'unreadCount', 'count', 'total'];
+    final direct = JsonHelpers.numInt(map, keys);
+    if (direct != null) return direct;
+    final data = map['data'];
+    if (data is num) return data.toInt();
+    return JsonHelpers.numInt(JsonHelpers.asMap(data), keys) ?? 0;
   }
 
   Future<void> markNotificationRead(String id) async {
