@@ -237,6 +237,16 @@ void main() {
     });
   });
 
+  test('createdAt from the server (UTC) is shown in local time', () {
+    final n = AppNotification.fromJson({
+      'id': 'x',
+      'createdAt': '2026-12-18T16:20:21Z',
+    });
+    final utc = DateTime.utc(2026, 12, 18, 16, 20, 21);
+    expect(n.createdAt!.isUtc, isFalse);
+    expect(n.createdAt, utc.toLocal());
+  });
+
   group('unread count', () {
     test('parses the shapes the backend may return', () {
       expect(StudentRepository.parseUnreadCount({'unread': 11}), 11);

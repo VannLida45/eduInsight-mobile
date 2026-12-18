@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "905874969135",
+    "project_id": "eduinsight-2622f",
+    "storage_bucket": "eduinsight-2622f.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:905874969135:android:0f595fc4c89f6a0dfeecda",
+        "android_client_info": {
+          "package_name": "com.eduinsight.edu_insight"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "905874969135-b1lf4d92cl9ennfvdao263comsrp1vcn.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCOqu9QLCrjqK62boi9_raHAtO8rcJ2NTM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "905874969135-b1lf4d92cl9ennfvdao263comsrp1vcn.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,7 +1,11 @@
+import 'dart:async';
+
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/network/api_client.dart';
+import '../../../../core/push/push_service.dart';
 import '../../../../core/routes/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/student_bottom_nav.dart';
@@ -27,6 +31,10 @@ class _StudentShellScreenState extends State<StudentShellScreen> {
   final _studentRepository = StudentRepository();
   late int _currentIndex;
   int _unreadCount = 0;
+  StreamSubscription<RemoteMessage>? _foregroundPushSub;
+  StreamSubscription<void>? _openAlertsSub;
+
+  static const _alertsTabIndex = 3;
 
   @override
   void initState() {
@@ -34,10 +42,57 @@ class _StudentShellScreenState extends State<StudentShellScreen> {
     _currentIndex = widget.initialIndex;
     ApiClient.instance.onSessionExpired = _handleSessionExpired;
     _loadUnreadCount();
+    _setUpPush();
+  }
+
+  void _setUpPush() {
+    final push = PushService.instance;
+    push.registerDevice();
+    _foregroundPushSub = push.onForegroundMessage.listen(_showForegroundPush);
+    _openAlertsSub = push.onOpenAlerts.listen((_) => _openAlertsFromPush());
+    if (push.consumePendingOpenAlerts()) {
+      _currentIndex = _alertsTabIndex;
+    }
+  }
+
+  /// The OS does not show a push while the app is open, so show it here.
+  void _showForegroundPush(RemoteMessage message) {
+    _loadUnreadCount();
+    if (!mounted) return;
+    final title = message.notification?.title ?? 'New notification';
+    final body = message.notification?.body;
+    // Replace any earlier push bar instead of queueing behind it.
+    ScaffoldMessenger.of(context)
+      ..removeCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          content: Text(
+            body == null || body.isEmpty ? title : '$title\n$body',
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+          ),
+          action: SnackBarAction(
+            label: 'View',
+            onPressed: () => _selectTab(_alertsTabIndex),
+          ),
+        ),
+      );
+  }
+
+  void _openAlertsFromPush() {
+    if (!mounted) return;
+    PushService.instance.consumePendingOpenAlerts();
+    // Close any screens opened on top of the shell, but not the shell itself.
+    final shellRoute = ModalRoute.of(context);
+    Navigator.of(context).popUntil((route) => route == shellRoute);
+    _selectTab(_alertsTabIndex);
   }
 
   @override
   void dispose() {
+    _foregroundPushSub?.cancel();
+    _openAlertsSub?.cancel();
     if (ApiClient.instance.onSessionExpired == _handleSessionExpired) {
       ApiClient.instance.onSessionExpired = null;
     }

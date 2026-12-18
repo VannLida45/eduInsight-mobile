@@ -1,5 +1,6 @@
 import '../../../../core/network/api_client.dart';
 import '../../../../core/network/api_endpoints.dart';
+import '../../../../core/push/push_service.dart';
 import '../../../../core/storage/token_storage.dart';
 import '../models/user_model.dart';
 
@@ -123,6 +124,8 @@ class AuthRepository {
 
   Future<void> signOut() async {
     final refreshToken = await _api.storage.getRefreshToken();
+    // Stop pushes to this phone while we are still authenticated.
+    await PushService.instance.unregisterDevice();
     try {
       if (refreshToken != null && refreshToken.isNotEmpty) {
         await _api.post<dynamic>(

@@ -405,7 +405,7 @@ class AnnouncementItem {
       author:
           JsonHelpers.str(json, ['authorName', 'senderName', 'createdByName']) ??
               'Academic Office',
-      publishedAt: dateStr != null ? DateTime.tryParse(dateStr) : null,
+      publishedAt: dateStr != null ? DateTime.tryParse(dateStr)?.toLocal() : null,
       isImportant: JsonHelpers.flag(json, ['isImportant', 'pinned', 'important']) ??
           (priority == 'HIGH' || priority == 'URGENT'),
       isUnread: !(JsonHelpers.flag(json, ['isRead', 'read']) ?? false),
@@ -465,7 +465,7 @@ class AppNotification {
       category: _normalizeCategory(
         JsonHelpers.str(json, ['category', 'type']) ?? 'Academic',
       ),
-      createdAt: dateStr != null ? DateTime.tryParse(dateStr) : null,
+      createdAt: dateStr != null ? DateTime.tryParse(dateStr)?.toLocal() : null,
       isRead: JsonHelpers.flag(json, ['isRead', 'read']) ??
           (JsonHelpers.str(json, ['readAt']) != null),
     );
@@ -552,7 +552,7 @@ class AiChatSessionItem {
       id: JsonHelpers.str(json, ['id', 'sessionId']) ?? '',
       title: JsonHelpers.str(json, ['title', 'lastMessage', 'topic']) ??
           'Academic Assistant Chat',
-      updatedAt: dateStr != null ? DateTime.tryParse(dateStr) : null,
+      updatedAt: dateStr != null ? DateTime.tryParse(dateStr)?.toLocal() : null,
     );
   }
 }

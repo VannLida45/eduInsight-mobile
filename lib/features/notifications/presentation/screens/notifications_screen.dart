@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/network/api_exception.dart';
+import '../../../../core/push/push_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../shared/widgets/app_card.dart';
@@ -32,11 +35,38 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   String? _error;
   String _selectedTab = 'All';
   List<AppNotification> _items = const [];
+  final List<StreamSubscription<void>> _pushSubs = [];
 
   @override
   void initState() {
     super.initState();
     _loadNotifications();
+    // A push means there is something new on the server: reload the list.
+    final push = PushService.instance;
+    _pushSubs
+      ..add(push.onForegroundMessage.listen((_) => _refreshQuietly()))
+      ..add(push.onOpenAlerts.listen((_) => _refreshQuietly()));
+  }
+
+  @override
+  void dispose() {
+    for (final sub in _pushSubs) {
+      sub.cancel();
+    }
+    super.dispose();
+  }
+
+  /// Reloads without the loading spinner, keeping the current list on error.
+  Future<void> _refreshQuietly() async {
+    try {
+      final list = await _repository.getNotifications(size: 50);
+      if (!mounted) return;
+      setState(() {
+        _items = list;
+        _error = null;
+      });
+      _emitUnreadCount();
+    } catch (_) {}
   }
 
   Future<void> _loadNotifications() async {
