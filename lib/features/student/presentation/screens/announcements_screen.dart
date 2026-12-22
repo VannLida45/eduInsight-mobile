@@ -6,6 +6,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/circle_icon_button.dart';
+import '../../../../shared/widgets/motion_kit.dart';
 import '../../data/models/student_models.dart';
 import '../../data/repositories/student_repository.dart';
 
@@ -133,12 +134,12 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
               ),
               const SizedBox(height: 16),
 
-              // Search bar
+              // Search bar (soft Figma shadow, no harsh outline)
               Container(
                 decoration: BoxDecoration(
                   color: AppColors.surface,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.cardBorder),
+                  boxShadow: AppColors.cardShadow,
                 ),
                 child: TextField(
                   controller: _searchController,
@@ -166,14 +167,17 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                   itemBuilder: (_, index) {
                     final cat = _categories[index];
                     final selected = cat == _selectedCategory;
-                    return GestureDetector(
+                    return PressableScale(
+                      scale: 0.94,
                       onTap: () => setState(() => _selectedCategory = cat),
-                      child: Container(
+                      child: AnimatedContainer(
+                        duration: AppMotion.fast,
+                        curve: AppMotion.crisp,
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                         decoration: BoxDecoration(
                           color: selected
                               ? AppColors.textPrimary
-                              : AppColors.surfaceMuted,
+                              : AppColors.surfaceSubtle,
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Center(

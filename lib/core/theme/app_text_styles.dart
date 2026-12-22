@@ -2,47 +2,56 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app_colors.dart';
 
-/// Typography scale matching the Figma design system.
+/// Typography scale matching the Figma Inter type system with crisp tracking
+/// and tabular numerals for animated metrics.
 class AppTextStyles {
   AppTextStyles._();
 
+  static const List<FontFeature> tabular = [FontFeature.tabularFigures()];
+
   static const TextStyle heroNumber = TextStyle(
-    fontSize: 34,
+    fontSize: 42,
     fontWeight: FontWeight.w700,
-    letterSpacing: -0.6,
+    letterSpacing: -0.9,
+    height: 1.05,
     color: Colors.white,
+    fontFeatures: tabular,
   );
 
   static const TextStyle display = TextStyle(
     fontSize: 26,
     fontWeight: FontWeight.w700,
-    letterSpacing: -0.4,
+    letterSpacing: -0.45,
+    height: 1.15,
     color: AppColors.textPrimary,
   );
 
   static const TextStyle heading = TextStyle(
     fontSize: 24,
     fontWeight: FontWeight.w700,
-    letterSpacing: -0.25,
+    letterSpacing: -0.35,
+    height: 1.2,
     color: AppColors.textPrimary,
   );
 
   static const TextStyle screenTitle = TextStyle(
     fontSize: 20,
     fontWeight: FontWeight.w700,
-    letterSpacing: -0.2,
+    letterSpacing: -0.25,
     color: AppColors.textPrimary,
   );
 
   static const TextStyle title = TextStyle(
-    fontSize: 17,
-    fontWeight: FontWeight.w700,
+    fontSize: 16,
+    fontWeight: FontWeight.w600,
+    letterSpacing: -0.15,
     color: AppColors.textPrimary,
   );
 
   static const TextStyle cardTitle = TextStyle(
     fontSize: 15,
     fontWeight: FontWeight.w600,
+    letterSpacing: -0.1,
     color: AppColors.textPrimary,
   );
 
@@ -57,6 +66,13 @@ class AppTextStyles {
     fontSize: 13,
     fontWeight: FontWeight.w500,
     color: AppColors.textBody,
+  );
+
+  static const TextStyle sectionCaps = TextStyle(
+    fontSize: 11.5,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 0.7,
+    color: AppColors.textSecondary,
   );
 
   static const TextStyle caption = TextStyle(

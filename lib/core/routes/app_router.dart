@@ -20,6 +20,7 @@ import '../../features/student/presentation/screens/exam_schedule_screen.dart';
 import '../../features/student/presentation/screens/gpa_progress_screen.dart';
 import '../../features/student/presentation/screens/student_shell_screen.dart';
 import '../../features/student/presentation/screens/transcript_screen.dart';
+import '../../shared/widgets/motion_kit.dart';
 import 'app_routes.dart';
 
 class AppRouter {
@@ -71,6 +72,11 @@ class AppRouter {
           body: Center(child: Text('No route defined for ${settings.name}')),
         ),
     };
-    return MaterialPageRoute(builder: (_) => page, settings: settings);
+    if (settings.name == AppRoutes.login ||
+        settings.name == AppRoutes.home ||
+        settings.name == AppRoutes.splash) {
+      return AppFadeRoute(builder: (_) => page, settings: settings);
+    }
+    return AppPageRoute(builder: (_) => page, settings: settings);
   }
 }

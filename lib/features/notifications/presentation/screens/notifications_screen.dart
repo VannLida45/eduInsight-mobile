@@ -8,6 +8,7 @@ import '../../../../core/push/push_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../shared/widgets/app_card.dart';
+import '../../../../shared/widgets/motion_kit.dart';
 import '../../../student/data/models/student_models.dart';
 import '../../../student/data/repositories/student_repository.dart';
 
@@ -254,14 +255,17 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     final count = tab == 'All'
                         ? _items.length
                         : _items.where((e) => e.category == tab).length;
-                    return GestureDetector(
+                    return PressableScale(
+                      scale: 0.94,
                       onTap: () => setState(() => _selectedTab = tab),
-                      child: Container(
+                      child: AnimatedContainer(
+                        duration: AppMotion.fast,
+                        curve: AppMotion.crisp,
                         padding: const EdgeInsets.symmetric(horizontal: 14),
                         decoration: BoxDecoration(
                           color: selected
                               ? AppColors.primary
-                              : AppColors.surfaceMuted,
+                              : AppColors.surfaceSubtle,
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Row(

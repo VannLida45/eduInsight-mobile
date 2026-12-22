@@ -7,6 +7,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/circle_icon_button.dart';
+import '../../../../shared/widgets/motion_kit.dart';
 import '../../../../shared/widgets/status_badge.dart';
 import '../../../student/data/models/student_models.dart';
 import '../../../student/data/repositories/student_repository.dart';
@@ -221,16 +222,12 @@ class _AiStudyPlanScreenState extends State<AiStudyPlanScreen> {
                           ],
                         ),
                         const SizedBox(height: 6),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(999),
-                          child: LinearProgressIndicator(
-                            value: percent,
-                            minHeight: 7,
-                            backgroundColor: Colors.white.withValues(alpha: 0.2),
-                            valueColor: const AlwaysStoppedAnimation<Color>(
-                              Colors.white,
-                            ),
-                          ),
+                        AnimatedProgressBar(
+                          value: percent,
+                          height: 7,
+                          backgroundColor: Colors.white.withValues(alpha: 0.2),
+                          color: Colors.white,
+                          duration: const Duration(milliseconds: 420),
                         ),
                       ],
                     ],
@@ -324,7 +321,9 @@ class _AiStudyPlanScreenState extends State<AiStudyPlanScreen> {
                         padding: const EdgeInsets.all(14),
                         child: Row(
                           children: [
-                            Container(
+                            AnimatedContainer(
+                              duration: AppMotion.fast,
+                              curve: AppMotion.crisp,
                               width: 22,
                               height: 22,
                               decoration: BoxDecoration(
@@ -338,13 +337,16 @@ class _AiStudyPlanScreenState extends State<AiStudyPlanScreen> {
                                       : AppColors.border,
                                 ),
                               ),
-                              child: isDone
-                                  ? const Icon(
-                                      Icons.check_rounded,
-                                      size: 15,
-                                      color: Colors.white,
-                                    )
-                                  : null,
+                              child: AnimatedScale(
+                                scale: isDone ? 1.0 : 0.0,
+                                duration: AppMotion.fast,
+                                curve: AppMotion.pop,
+                                child: const Icon(
+                                  Icons.check_rounded,
+                                  size: 15,
+                                  color: Colors.white,
+                                ),
+                              ),
                             ),
                             const SizedBox(width: 12),
                             Expanded(

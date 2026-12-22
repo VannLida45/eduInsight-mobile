@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
+import 'motion_kit.dart';
 
-/// Standard elevated white card container with soft border and shadow.
+/// Standard elevated white card container matching the Figma dual drop-shadow
+/// (no harsh outline stroke) with optional tactile press feedback.
 class AppCard extends StatelessWidget {
   const AppCard({
     super.key,
@@ -11,7 +13,8 @@ class AppCard extends StatelessWidget {
     this.borderRadius = 20,
     this.onTap,
     this.color = AppColors.surface,
-    this.borderColor = AppColors.cardBorder,
+    this.borderColor,
+    this.showShadow = true,
   });
 
   final Widget child;
@@ -19,36 +22,32 @@ class AppCard extends StatelessWidget {
   final double borderRadius;
   final VoidCallback? onTap;
   final Color color;
-  final Color borderColor;
+  final Color? borderColor;
+  final bool showShadow;
 
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(borderRadius);
-    return Container(
+    final card = Container(
       decoration: BoxDecoration(
         color: color,
         borderRadius: radius,
-        border: Border.all(color: borderColor),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.textPrimary.withValues(alpha: 0.035),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        border: borderColor != null ? Border.all(color: borderColor!) : null,
+        boxShadow: showShadow ? AppColors.cardShadow : null,
       ),
       child: Material(
         color: Colors.transparent,
         borderRadius: radius,
         clipBehavior: Clip.antiAlias,
-        child: onTap == null
-            ? Padding(padding: padding, child: child)
-            : InkWell(
-                onTap: onTap,
-                borderRadius: radius,
-                child: Padding(padding: padding, child: child),
-              ),
+        child: Padding(padding: padding, child: child),
       ),
+    );
+
+    if (onTap == null) return card;
+    return PressableScale(
+      onTap: onTap,
+      scale: 0.982,
+      child: card,
     );
   }
 }

@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_strings.dart';
@@ -10,6 +12,7 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../../../shared/widgets/edu_logo_mark.dart';
 import '../../../../shared/widgets/gpa_charts.dart';
+import '../../../../shared/widgets/motion_kit.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../widgets/auth_hero_scaffold.dart';
 import 'set_new_password_screen.dart';
@@ -30,6 +33,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   bool _rememberMe = true;
   bool _isLoading = false;
+  int _shakeTrigger = 0;
   String? _bannerError;
   Map<String, String> _fieldErrors = {};
 
@@ -65,7 +69,10 @@ class _LoginScreenState extends State<LoginScreen> {
       _fieldErrors = {};
     });
 
-    if (!_formKey.currentState!.validate()) return;
+    if (!_formKey.currentState!.validate()) {
+      setState(() => _shakeTrigger++);
+      return;
+    }
 
     final email = _emailController.text.trim();
     if (!email.contains('@')) {
@@ -73,6 +80,7 @@ class _LoginScreenState extends State<LoginScreen> {
         _fieldErrors = {
           'email': 'Enter your registered student email (e.g. name@edu.kh)',
         };
+        _shakeTrigger++;
       });
       return;
     }
@@ -117,6 +125,7 @@ class _LoginScreenState extends State<LoginScreen> {
       setState(() {
         _fieldErrors = e.fields;
         _bannerError = e.message;
+        _shakeTrigger++;
       });
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -134,7 +143,7 @@ class _LoginScreenState extends State<LoginScreen> {
         Navigator.pushReplacementNamed(context, AppRoutes.home);
         return;
       } catch (_) {
-        // Token expired; fall through to informative sheet
+        // Token expired; fall through to informative snackbar
       } finally {
         if (mounted) setState(() => _isLoading = false);
       }
@@ -156,7 +165,7 @@ class _LoginScreenState extends State<LoginScreen> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Text('Contact Academic Registrar'),
         content: const Text(
-          'First-time students must activate their account using the Student ID and email registered by the Academic Office.\n\nYou can tap "Activate Student Account" below or contact eduinsight.rupp@gmail.com.',
+          'First-time students must activate their account using the Student ID and email registered by the Academic Office.\n\nYou can tap "Activate Account" below or contact eduinsight.rupp@gmail.com.',
         ),
         actions: [
           TextButton(
@@ -178,81 +187,111 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return AuthHeroScaffold(
+      animateAmbient: true,
       heroChild: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const EduLogoMark(onDark: true, size: 36),
-          const SizedBox(height: 20),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.14),
+          const GentleReveal(
+            offsetY: 8,
+            duration: Duration(milliseconds: 380),
+            child: EduLogoMark(onDark: true, size: 36),
+          ),
+          const SizedBox(height: 22),
+          GentleReveal(
+            delay: const Duration(milliseconds: 80),
+            offsetY: 14,
+            duration: const Duration(milliseconds: 480),
+            child: ClipRRect(
               borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 16,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(22),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.28),
+                    ),
+                  ),
+                  child: Row(
                     children: [
-                      const Text(
-                        'Cumulative GPA',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.primaryTint,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          const Text(
-                            '3.82',
-                            style: TextStyle(
-                              fontSize: 30,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: -0.45,
-                              color: Colors.white,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Cumulative GPA',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                                color: AppColors.primaryTint,
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.successBright,
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: const Row(
-                              mainAxisSize: MainAxisSize.min,
+                            const SizedBox(height: 4),
+                            Row(
                               children: [
-                                Icon(
-                                  Icons.trending_up_rounded,
-                                  size: 12,
-                                  color: Colors.white,
-                                ),
-                                SizedBox(width: 3),
-                                Text(
-                                  '+0.08',
-                                  style: TextStyle(
-                                    fontSize: 11,
+                                AnimatedNumber(
+                                  value: 3.82,
+                                  begin: 3.10,
+                                  duration: const Duration(milliseconds: 900),
+                                  formatter: (v) => v.toStringAsFixed(2),
+                                  style: const TextStyle(
+                                    fontSize: 30,
                                     fontWeight: FontWeight.w700,
+                                    letterSpacing: -0.45,
                                     color: Colors.white,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                GentleReveal(
+                                  delay: const Duration(milliseconds: 420),
+                                  offsetY: 4,
+                                  fromScale: 0.85,
+                                  duration: const Duration(milliseconds: 300),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 3,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.successBright,
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                    child: const Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.trending_up_rounded,
+                                          size: 12,
+                                          color: Colors.white,
+                                        ),
+                                        SizedBox(width: 3),
+                                        Text(
+                                          '+0.08',
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w700,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ],
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
+                      const HeroGpaSparkline(),
                     ],
                   ),
                 ),
-                const HeroGpaSparkline(),
-              ],
+              ),
             ),
           ),
           const SizedBox(height: 12),
@@ -260,203 +299,240 @@ class _LoginScreenState extends State<LoginScreen> {
             spacing: 8,
             runSpacing: 8,
             children: [
-              _heroChip(Icons.calendar_today_rounded, 'Exam schedule & alerts'),
-              _heroChip(Icons.auto_awesome_rounded, 'AI study plan ready'),
+              GentleReveal(
+                delay: const Duration(milliseconds: 160),
+                offsetY: 8,
+                child: _heroChip(
+                  Icons.calendar_today_rounded,
+                  'Exam in 11 days',
+                ),
+              ),
+              GentleReveal(
+                delay: const Duration(milliseconds: 230),
+                offsetY: 8,
+                child: _heroChip(
+                  Icons.auto_awesome_rounded,
+                  'AI study plan ready',
+                ),
+              ),
             ],
           ),
         ],
       ),
       sheetChild: Form(
         key: _formKey,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(AppStrings.welcomeBack, style: AppTextStyles.display),
-            const SizedBox(height: 6),
-            const Text(
-              AppStrings.signInSubtitle,
-              style: AppTextStyles.body,
-            ),
-            const SizedBox(height: 20),
-            if (_bannerError != null) ...[
-              AuthAlertBanner(message: _bannerError!),
-              const SizedBox(height: 16),
-            ],
-            AppTextField(
-              label: 'Student email',
-              hintText: 'student@edu.kh',
-              controller: _emailController,
-              validator: Validators.loginIdentifier,
-              errorText: _fieldErrors['email'],
-              keyboardType: TextInputType.emailAddress,
-              textInputAction: TextInputAction.next,
-              prefixIcon: Icons.person_outline_rounded,
-            ),
-            const SizedBox(height: 14),
-            AppTextField(
-              label: AppStrings.password,
-              hintText: '••••••••••',
-              controller: _passwordController,
-              validator: Validators.loginPassword,
-              errorText: _fieldErrors['password'],
-              obscureText: true,
-              textInputAction: TextInputAction.done,
-              prefixIcon: Icons.lock_outline_rounded,
-              onFieldSubmitted: (_) => _onSignIn(),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                GestureDetector(
-                  onTap: () => setState(() => _rememberMe = !_rememberMe),
-                  child: Row(
-                    children: [
-                      AnimatedContainer(
-                        duration: const Duration(milliseconds: 150),
-                        width: 20,
-                        height: 20,
-                        decoration: BoxDecoration(
-                          color: _rememberMe
-                              ? AppColors.primary
-                              : AppColors.surfaceMuted,
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(
-                            color: _rememberMe
-                                ? AppColors.primary
-                                : AppColors.border,
-                          ),
-                        ),
-                        child: _rememberMe
-                            ? const Icon(
+        child: ShakeOnTrigger(
+          trigger: _shakeTrigger,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(AppStrings.welcomeBack, style: AppTextStyles.display),
+              const SizedBox(height: 6),
+              const Text(
+                AppStrings.signInSubtitle,
+                style: AppTextStyles.body,
+              ),
+              const SizedBox(height: 22),
+              if (_bannerError != null) ...[
+                AuthAlertBanner(message: _bannerError!),
+                const SizedBox(height: 16),
+              ],
+              AppTextField(
+                label: 'Student ID or email',
+                hintText: 'student@edu.kh',
+                controller: _emailController,
+                validator: Validators.loginIdentifier,
+                errorText: _fieldErrors['email'],
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+                prefixIcon: Icons.person_outline_rounded,
+              ),
+              const SizedBox(height: 14),
+              AppTextField(
+                label: AppStrings.password,
+                hintText: '••••••••••',
+                controller: _passwordController,
+                validator: Validators.loginPassword,
+                errorText: _fieldErrors['password'],
+                obscureText: true,
+                textInputAction: TextInputAction.done,
+                prefixIcon: Icons.lock_outline_rounded,
+                onFieldSubmitted: (_) => _onSignIn(),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  PressableScale(
+                    scale: 0.95,
+                    onTap: () => setState(() => _rememberMe = !_rememberMe),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Row(
+                        children: [
+                          AnimatedContainer(
+                            duration: AppMotion.fast,
+                            curve: AppMotion.crisp,
+                            width: 20,
+                            height: 20,
+                            decoration: BoxDecoration(
+                              color: _rememberMe
+                                  ? AppColors.primary
+                                  : AppColors.surfaceMuted,
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(
+                                color: _rememberMe
+                                    ? AppColors.primary
+                                    : AppColors.border,
+                              ),
+                            ),
+                            child: AnimatedScale(
+                              scale: _rememberMe ? 1.0 : 0.0,
+                              duration: AppMotion.fast,
+                              curve: AppMotion.pop,
+                              child: const Icon(
                                 Icons.check_rounded,
                                 size: 14,
                                 color: Colors.white,
-                              )
-                            : null,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          const Text(
+                            AppStrings.rememberMe,
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: AppColors.textBody,
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 8),
-                      const Text(
-                        AppStrings.rememberMe,
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: AppColors.textBody,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                TextButton(
-                  onPressed: () =>
-                      Navigator.pushNamed(context, AppRoutes.forgotPassword),
-                  style: TextButton.styleFrom(
-                    padding: EdgeInsets.zero,
-                    minimumSize: const Size(0, 32),
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                  child: const Text(
-                    AppStrings.forgotPassword,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.primary,
                     ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 20),
-            AppButton(
-              label: AppStrings.signIn,
-              isLoading: _isLoading,
-              onPressed: _onSignIn,
-            ),
-            const SizedBox(height: 18),
-            Row(
-              children: [
-                const Expanded(child: Divider(color: AppColors.cardBorder)),
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 12),
-                  child: Text(
-                    'or continue with',
-                    style: TextStyle(fontSize: 12, color: AppColors.textMuted),
-                  ),
-                ),
-                const Expanded(child: Divider(color: AppColors.cardBorder)),
-              ],
-            ),
-            const SizedBox(height: 18),
-            Row(
-              children: [
-                Expanded(
-                  child: AppButton(
-                    label: 'Activate OTP',
-                    icon: Icons.mail_outline_rounded,
-                    secondary: true,
+                  TextButton(
                     onPressed: () =>
-                        Navigator.pushNamed(context, AppRoutes.register),
+                        Navigator.pushNamed(context, AppRoutes.forgotPassword),
+                    style: TextButton.styleFrom(
+                      padding: EdgeInsets.zero,
+                      minimumSize: const Size(0, 32),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    child: const Text(
+                      AppStrings.forgotPassword,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.primary,
+                      ),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: AppButton(
-                    label: 'Quick ID',
-                    icon: Icons.face_retouching_natural_rounded,
-                    secondary: true,
-                    onPressed: _onQuickBiometricTap,
+                ],
+              ),
+              const SizedBox(height: 22),
+              AppButton(
+                label: AppStrings.signIn,
+                isLoading: _isLoading,
+                onPressed: _onSignIn,
+              ),
+              const SizedBox(height: 18),
+              const Row(
+                children: [
+                  Expanded(child: Divider(color: AppColors.cardBorder)),
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 12),
+                    child: Text(
+                      'or continue with',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textMuted,
+                      ),
+                    ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 22),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Text(
-                  'Trouble signing in? ',
-                  style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
-                ),
-                GestureDetector(
-                  onTap: _showRegistrarDialog,
-                  child: const Text(
-                    'Contact Registrar',
+                  Expanded(child: Divider(color: AppColors.cardBorder)),
+                ],
+              ),
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  Expanded(
+                    child: AppButton(
+                      label: 'Email OTP',
+                      icon: Icons.mail_outline_rounded,
+                      secondary: true,
+                      onPressed: () =>
+                          Navigator.pushNamed(context, AppRoutes.register),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: AppButton(
+                      label: 'Face ID',
+                      icon: Icons.face_retouching_natural_rounded,
+                      secondary: true,
+                      onPressed: _onQuickBiometricTap,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 22),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Text(
+                    'Trouble signing in? ',
                     style: TextStyle(
                       fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.primary,
+                      color: AppColors.textSecondary,
                     ),
                   ),
-                ),
-              ],
-            ),
-          ],
+                  GestureDetector(
+                    onTap: _showRegistrarDialog,
+                    child: const Text(
+                      'Contact Registrar',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
   Widget _heroChip(IconData icon, String label) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 14, color: Colors.white),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: Colors.white,
-            ),
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(999),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.14),
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
           ),
-        ],
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 14, color: Colors.white),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

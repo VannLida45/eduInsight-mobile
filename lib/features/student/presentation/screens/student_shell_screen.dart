@@ -8,6 +8,7 @@ import '../../../../core/network/api_client.dart';
 import '../../../../core/push/push_service.dart';
 import '../../../../core/routes/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../shared/widgets/motion_kit.dart';
 import '../../../../shared/widgets/student_bottom_nav.dart';
 import '../../../ai/presentation/screens/ai_assistant_screen.dart';
 import '../../../notifications/presentation/screens/notifications_screen.dart';
@@ -55,13 +56,11 @@ class _StudentShellScreenState extends State<StudentShellScreen> {
     }
   }
 
-  /// The OS does not show a push while the app is open, so show it here.
   void _showForegroundPush(RemoteMessage message) {
     _loadUnreadCount();
     if (!mounted) return;
     final title = message.notification?.title ?? 'New notification';
     final body = message.notification?.body;
-    // Replace any earlier push bar instead of queueing behind it.
     ScaffoldMessenger.of(context)
       ..removeCurrentSnackBar()
       ..showSnackBar(
@@ -83,7 +82,6 @@ class _StudentShellScreenState extends State<StudentShellScreen> {
   void _openAlertsFromPush() {
     if (!mounted) return;
     PushService.instance.consumePendingOpenAlerts();
-    // Close any screens opened on top of the shell, but not the shell itself.
     final shellRoute = ModalRoute.of(context);
     Navigator.of(context).popUntil((route) => route == shellRoute);
     _selectTab(_alertsTabIndex);
@@ -116,6 +114,7 @@ class _StudentShellScreenState extends State<StudentShellScreen> {
   }
 
   void _selectTab(int index) {
+    if (index == _currentIndex) return;
     setState(() => _currentIndex = index);
     _loadUnreadCount();
   }
@@ -147,7 +146,7 @@ class _StudentShellScreenState extends State<StudentShellScreen> {
       child: Scaffold(
         backgroundColor: AppColors.background,
         extendBody: true,
-        body: IndexedStack(
+        body: _AnimatedIndexedStack(
           index: _currentIndex,
           children: pages,
         ),
@@ -157,6 +156,73 @@ class _StudentShellScreenState extends State<StudentShellScreen> {
           onTap: _selectTab,
         ),
       ),
+    );
+  }
+}
+
+/// Keeps inactive tabs properly offstage (preserving state, accessibility, and
+/// layout performance) while playing a subtle fade + lift when switching tabs.
+class _AnimatedIndexedStack extends StatefulWidget {
+  const _AnimatedIndexedStack({
+    required this.index,
+    required this.children,
+  });
+
+  final int index;
+  final List<Widget> children;
+
+  @override
+  State<_AnimatedIndexedStack> createState() => _AnimatedIndexedStackState();
+}
+
+class _AnimatedIndexedStackState extends State<_AnimatedIndexedStack>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 240),
+    value: 1.0,
+  );
+  late final Animation<double> _progress = CurvedAnimation(
+    parent: _controller,
+    curve: AppMotion.settle,
+  );
+
+  @override
+  void didUpdateWidget(covariant _AnimatedIndexedStack oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.index != widget.index) {
+      if (MediaQuery.of(context).disableAnimations) {
+        _controller.value = 1.0;
+      } else {
+        _controller.forward(from: 0.0);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _progress,
+      child: IndexedStack(
+        index: widget.index,
+        children: widget.children,
+      ),
+      builder: (_, child) {
+        final t = _progress.value;
+        return Opacity(
+          opacity: 0.85 + 0.15 * t,
+          child: Transform.translate(
+            offset: Offset(0, 8 * (1 - t)),
+            child: child,
+          ),
+        );
+      },
     );
   }
 }

@@ -2,7 +2,7 @@ class AppStrings {
   AppStrings._();
 
   static const String appName = 'EduInsight';
-  static const String welcomeBack = 'Welcome back 👋';
+  static const String welcomeBack = 'Welcome back';
   static const String signInSubtitle =
       'Sign in with your student account to continue.';
   static const String signIn = 'Sign in';

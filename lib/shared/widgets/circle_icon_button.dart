@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
+import 'motion_kit.dart';
 
-/// 40x40 circular header action button (back arrow, settings, download, filter).
+/// Circular header action button matching Figma dual drop-shadow style
+/// (40x40 default, 44x44 for Home notification bell) with tactile press.
 class CircleIconButton extends StatelessWidget {
   const CircleIconButton({
     super.key,
@@ -12,6 +14,7 @@ class CircleIconButton extends StatelessWidget {
     this.showDot = false,
     this.iconColor,
     this.tooltip,
+    this.size = 40,
   });
 
   final IconData icon;
@@ -20,67 +23,54 @@ class CircleIconButton extends StatelessWidget {
   final bool showDot;
   final Color? iconColor;
   final String? tooltip;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
-    final btn = Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            color: onDarkHero
-                ? Colors.white.withValues(alpha: 0.16)
-                : AppColors.surface,
-            shape: BoxShape.circle,
-            border: Border.all(
+    final btn = PressableScale(
+      onTap: onPressed,
+      scale: 0.92,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Container(
+            width: size,
+            height: size,
+            decoration: BoxDecoration(
               color: onDarkHero
-                  ? Colors.white.withValues(alpha: 0.25)
-                  : AppColors.cardBorder,
+                  ? Colors.white.withValues(alpha: 0.16)
+                  : AppColors.surface,
+              shape: BoxShape.circle,
+              border: onDarkHero
+                  ? Border.all(color: Colors.white.withValues(alpha: 0.28))
+                  : null,
+              boxShadow: onDarkHero ? null : AppColors.cardShadow,
             ),
-            boxShadow: onDarkHero
-                ? null
-                : [
-                    BoxShadow(
-                      color: AppColors.textPrimary.withValues(alpha: 0.04),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
+            child: Center(
+              child: Icon(
+                icon,
+                size: 20,
+                color: iconColor ??
+                    (onDarkHero ? Colors.white : AppColors.textPrimary),
+              ),
+            ),
           ),
-          child: Material(
-            color: Colors.transparent,
-            shape: const CircleBorder(),
-            child: InkWell(
-              onTap: onPressed,
-              customBorder: const CircleBorder(),
-              child: Center(
-                child: Icon(
-                  icon,
-                  size: 20,
-                  color: iconColor ??
-                      (onDarkHero ? Colors.white : AppColors.textPrimary),
+          if (showDot)
+            Positioned(
+              top: size * 0.22,
+              right: size * 0.22,
+              child: Container(
+                width: 9,
+                height: 9,
+                decoration: BoxDecoration(
+                  color: AppColors.warning,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AppColors.surface, width: 2),
                 ),
               ),
             ),
-          ),
-        ),
-        if (showDot)
-          Positioned(
-            top: 8,
-            right: 8,
-            child: Container(
-              width: 8,
-              height: 8,
-              decoration: BoxDecoration(
-                color: AppColors.warning,
-                shape: BoxShape.circle,
-                border: Border.all(color: AppColors.surface, width: 1.5),
-              ),
-            ),
-          ),
-      ],
+        ],
+      ),
     );
 
     if (tooltip != null) {

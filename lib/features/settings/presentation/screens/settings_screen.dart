@@ -6,6 +6,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/circle_icon_button.dart';
+import '../../../../shared/widgets/motion_kit.dart';
 import '../../../../shared/widgets/student_avatar.dart';
 import '../../../auth/data/models/user_model.dart';
 import '../../../auth/data/repositories/auth_repository.dart';
@@ -198,7 +199,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               )
             else ...[
               // Profile card
-              AppCard(
+              GentleReveal(
+                offsetY: 8,
+                child: AppCard(
                 onTap: () => Navigator.pop(context),
                 padding: const EdgeInsets.all(14),
                 child: Row(
@@ -238,16 +241,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ],
                 ),
               ),
+              ),
               const SizedBox(height: 20),
 
               const Text(
                 'ACCOUNT',
-                style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.7,
-                  color: AppColors.textSecondary,
-                ),
+                style: AppTextStyles.sectionCaps,
               ),
               const SizedBox(height: 10),
               AppCard(

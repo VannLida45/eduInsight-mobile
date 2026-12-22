@@ -6,6 +6,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/circle_icon_button.dart';
+import '../../../../shared/widgets/motion_kit.dart';
 import '../../../../shared/widgets/status_badge.dart';
 import '../../../../shared/widgets/student_avatar.dart';
 import '../../../auth/data/models/user_model.dart';
@@ -209,50 +210,56 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 )
               else ...[
                 // Hero Profile Summary Card
-                AppCard(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 22,
-                  ),
-                  borderRadius: 24,
-                  child: Column(
-                    children: [
-                      StudentAvatar(
-                        initials: user?.initials ?? 'ST',
-                        avatarUrl: user?.avatarUrl ?? '',
-                        size: 76,
-                        fontSize: 26,
-                      ),
-                      const SizedBox(height: 12),
-                      Text(name, style: AppTextStyles.title),
-                      const SizedBox(height: 3),
-                      Text(program, style: AppTextStyles.caption),
-                      const SizedBox(height: 10),
-                      StatusBadge.success(
-                        user?.status ?? 'Active',
-                        showDot: true,
-                      ),
-                      const SizedBox(height: 18),
-                      Row(
-                        children: [
-                          _statCol(
-                            (dash?.cgpa ?? 0.0).toStringAsFixed(2),
-                            'CGPA',
-                          ),
-                          _statCol(
-                            '${dash?.creditsCompleted ?? 0}',
-                            'Credits',
-                          ),
-                          _statCol(level, 'Level'),
-                        ],
-                      ),
-                    ],
+                GentleReveal(
+                  offsetY: 10,
+                  child: AppCard(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 22,
+                    ),
+                    borderRadius: 24,
+                    child: Column(
+                      children: [
+                        StudentAvatar(
+                          initials: user?.initials ?? 'ST',
+                          avatarUrl: user?.avatarUrl ?? '',
+                          size: 76,
+                          fontSize: 26,
+                        ),
+                        const SizedBox(height: 12),
+                        Text(name, style: AppTextStyles.title),
+                        const SizedBox(height: 3),
+                        Text(program, style: AppTextStyles.caption),
+                        const SizedBox(height: 10),
+                        StatusBadge.success(
+                          user?.status ?? 'Active',
+                          showDot: true,
+                        ),
+                        const SizedBox(height: 18),
+                        Row(
+                          children: [
+                            _statCol(
+                              (dash?.cgpa ?? 0.0).toStringAsFixed(2),
+                              'CGPA',
+                            ),
+                            _statCol(
+                              '${dash?.creditsCompleted ?? 0}',
+                              'Credits',
+                            ),
+                            _statCol(level, 'Level'),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 const SizedBox(height: 18),
 
                 // Student information card
-                AppCard(
+                GentleReveal(
+                  delay: const Duration(milliseconds: 70),
+                  offsetY: 10,
+                  child: AppCard(
                   padding: const EdgeInsets.all(18),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -321,6 +328,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                     ],
                   ),
+                ),
                 ),
               ],
             ],

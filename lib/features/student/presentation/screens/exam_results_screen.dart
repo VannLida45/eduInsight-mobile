@@ -7,6 +7,7 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/circle_icon_button.dart';
+import '../../../../shared/widgets/motion_kit.dart';
 import '../../../../shared/widgets/status_badge.dart';
 import '../../data/models/student_models.dart';
 import '../../data/repositories/student_repository.dart';
@@ -126,10 +127,10 @@ class _ExamResultsScreenState extends State<ExamResultsScreen> {
               20,
               10,
               20,
-              widget.embedded ? 112 : 28,
+              widget.embedded ? 118 : 28,
             ),
             children: [
-              // Header
+              // Exact Figma header
               Row(
                 children: [
                   if (!widget.embedded) ...[
@@ -150,11 +151,11 @@ class _ExamResultsScreenState extends State<ExamResultsScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 20),
 
               if (_semesters.isNotEmpty) ...[
                 SizedBox(
-                  height: 36,
+                  height: 32,
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
                     itemCount: _semesters.length,
@@ -162,14 +163,17 @@ class _ExamResultsScreenState extends State<ExamResultsScreen> {
                     itemBuilder: (context, index) {
                       final sem = _semesters[index];
                       final selected = index == _selectedIndex;
-                      return GestureDetector(
+                      return PressableScale(
+                        scale: 0.94,
                         onTap: () => setState(() => _selectedIndex = index),
-                        child: Container(
+                        child: AnimatedContainer(
+                          duration: AppMotion.fast,
+                          curve: AppMotion.crisp,
                           padding: const EdgeInsets.symmetric(horizontal: 14),
                           decoration: BoxDecoration(
                             color: selected
                                 ? AppColors.primary
-                                : AppColors.surfaceMuted,
+                                : AppColors.surfaceSubtle,
                             borderRadius: BorderRadius.circular(999),
                           ),
                           child: Row(
@@ -178,7 +182,7 @@ class _ExamResultsScreenState extends State<ExamResultsScreen> {
                               if (!sem.isPublished) ...[
                                 Icon(
                                   Icons.lock_outline_rounded,
-                                  size: 13,
+                                  size: 12,
                                   color: selected
                                       ? Colors.white
                                       : AppColors.textMuted,
@@ -192,7 +196,9 @@ class _ExamResultsScreenState extends State<ExamResultsScreen> {
                                   fontWeight: FontWeight.w600,
                                   color: selected
                                       ? Colors.white
-                                      : AppColors.textSecondary,
+                                      : sem.isPublished
+                                          ? AppColors.textBody
+                                          : AppColors.textMuted,
                                 ),
                               ),
                             ],
@@ -202,7 +208,7 @@ class _ExamResultsScreenState extends State<ExamResultsScreen> {
                     },
                   ),
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 20),
               ],
 
               if (_isLoading)
@@ -223,169 +229,227 @@ class _ExamResultsScreenState extends State<ExamResultsScreen> {
                     ],
                   ),
                 )
-              else if (current == null || !current.isPublished)
-                _ResultsNotPublishedView(
-                  semesterTitle: current?.fullTitle ?? 'Current Semester',
-                  scoresEntered: current?.scoresEntered ?? true,
-                  verificationInProgress:
-                      current?.verificationInProgress ?? true,
-                  isLoading: _updatingNotificationPref,
-                  onTurnOnNotifications: _enableResultNotifications,
-                )
-              else ...[
-                // Blue summary banner
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 18,
-                    vertical: 18,
-                  ),
-                  decoration: BoxDecoration(
-                    gradient: AppColors.cardGradient,
-                    borderRadius: BorderRadius.circular(22),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.primary.withValues(alpha: 0.25),
-                        blurRadius: 18,
-                        offset: const Offset(0, 8),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    children: [
-                      _summaryCol(
-                        current.semesterGpa.toStringAsFixed(2),
-                        'Semester GPA',
-                      ),
-                      _summaryCol('${current.credits}', 'Credits'),
-                      _summaryCol('${current.subjects.length}', 'Subjects'),
-                      _summaryCol(
-                        current.averageScore.toStringAsFixed(1),
-                        'Average',
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 20),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Expanded(
-                      child: Text('Subjects', style: AppTextStyles.title),
+              else
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 280),
+                  switchInCurve: AppMotion.settle,
+                  switchOutCurve: Curves.easeIn,
+                  transitionBuilder: (child, animation) => FadeTransition(
+                    opacity: animation,
+                    child: SlideTransition(
+                      position: Tween<Offset>(
+                        begin: const Offset(0, 0.025),
+                        end: Offset.zero,
+                      ).animate(animation),
+                      child: child,
                     ),
-                    if (current.publishedAt.isNotEmpty) ...[
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: Text(
-                          'Published ${current.publishedAt}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTextStyles.caption,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 12),
-                ...current.subjects.map((subject) {
-                  final progress = (subject.score / 100).clamp(0.0, 1.0);
-                  final isStrong = subject.score >= 80;
-                  final badgeBg = isStrong
-                      ? AppColors.successSoft
-                      : AppColors.warningSoft;
-                  final badgeFg = isStrong
-                      ? AppColors.success
-                      : AppColors.warningText;
-                  final barColor = isStrong
-                      ? AppColors.primary
-                      : AppColors.warning;
-
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: AppCard(
-                      onTap: () => _openSubjectDetail(subject),
-                      padding: const EdgeInsets.all(16),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  subject.subjectName,
-                                  style: AppTextStyles.cardTitle,
+                  ),
+                  child: (current == null || !current.isPublished)
+                      ? KeyedSubtree(
+                          key: ValueKey('unpub_${current?.label ?? 'none'}'),
+                          child: _ResultsNotPublishedView(
+                            semesterTitle:
+                                current?.fullTitle ?? 'Current Semester',
+                            scoresEntered: current?.scoresEntered ?? true,
+                            verificationInProgress:
+                                current?.verificationInProgress ?? true,
+                            isLoading: _updatingNotificationPref,
+                            onTurnOnNotifications: _enableResultNotifications,
+                          ),
+                        )
+                      : KeyedSubtree(
+                          key: ValueKey('pub_${current.label}'),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              // Exact Figma blue summary banner (radius 24)
+                              PressableScale(
+                                scale: 0.985,
+                                onTap: () => Navigator.pushNamed(
+                                  context,
+                                  AppRoutes.gpaProgress,
                                 ),
-                                const SizedBox(height: 3),
-                                Text(
-                                  '${subject.subjectCode} · ${subject.credits} credits',
-                                  style: AppTextStyles.caption,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 16,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    gradient: AppColors.cardGradient,
+                                    borderRadius: BorderRadius.circular(24),
+                                    boxShadow: AppColors.primaryShadow,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      _summaryCol(
+                                        current.semesterGpa.toStringAsFixed(2),
+                                        'Semester GPA',
+                                      ),
+                                      _summaryCol(
+                                        '${current.credits}',
+                                        'Credits',
+                                      ),
+                                      _summaryCol(
+                                        '${current.subjects.length}',
+                                        'Subjects',
+                                      ),
+                                      _summaryCol(
+                                        current.averageScore.toStringAsFixed(1),
+                                        'Average',
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                                const SizedBox(height: 12),
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: ClipRRect(
-                                        borderRadius:
-                                            BorderRadius.circular(999),
-                                        child: LinearProgressIndicator(
-                                          value: progress,
-                                          minHeight: 6,
-                                          backgroundColor:
-                                              AppColors.surfaceMuted,
-                                          valueColor:
-                                              AlwaysStoppedAnimation<Color>(
-                                            barColor,
-                                          ),
-                                        ),
-                                      ),
+                              ),
+                              const SizedBox(height: 20),
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  const Expanded(
+                                    child: Text(
+                                      'Subjects',
+                                      style: AppTextStyles.title,
                                     ),
-                                    const SizedBox(width: 12),
-                                    Text(
-                                      'Score ${subject.score.toStringAsFixed(0)}',
-                                      style: const TextStyle(
-                                        fontSize: 12.5,
-                                        fontWeight: FontWeight.w600,
-                                        color: AppColors.textPrimary,
-                                      ),
-                                    ),
+                                  ),
+                                  if (current.publishedAt.isNotEmpty) ...[
                                     const SizedBox(width: 8),
-                                    Text(
-                                      'GPA ${subject.gpa.toStringAsFixed(1)}',
-                                      style: const TextStyle(
-                                        fontSize: 12.5,
-                                        fontWeight: FontWeight.w500,
-                                        color: AppColors.textSecondary,
+                                    Flexible(
+                                      child: Text(
+                                        'Published ${current.publishedAt}',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: AppTextStyles.caption,
                                       ),
                                     ),
                                   ],
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 14),
-                          Container(
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(
-                              color: badgeBg,
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            child: Center(
-                              child: Text(
-                                subject.letterGrade,
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w700,
-                                  color: badgeFg,
-                                ),
+                                ],
                               ),
-                            ),
+                              const SizedBox(height: 16),
+                              ...current.subjects.map((subject) {
+                                final progress =
+                                    (subject.score / 100).clamp(0.0, 1.0);
+                                final isStrong = subject.score >= 80;
+                                final badgeBg = isStrong
+                                    ? AppColors.successSoft
+                                    : AppColors.warningSoft;
+                                final badgeFg = isStrong
+                                    ? AppColors.success
+                                    : AppColors.warningText;
+                                final barColor = isStrong
+                                    ? AppColors.primary
+                                    : AppColors.warning;
+                                final metricColor = isStrong
+                                    ? AppColors.textBody
+                                    : AppColors.warningText;
+
+                                return Padding(
+                                  padding: const EdgeInsets.only(bottom: 14),
+                                  child: AppCard(
+                                    onTap: () => _openSubjectDetail(subject),
+                                    padding: const EdgeInsets.all(14),
+                                    child: Column(
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    subject.subjectName,
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style:
+                                                        AppTextStyles.cardTitle,
+                                                  ),
+                                                  const SizedBox(height: 3),
+                                                  Text(
+                                                    '${subject.subjectCode} · ${subject.credits} credits',
+                                                    style:
+                                                        AppTextStyles.caption,
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            const SizedBox(width: 12),
+                                            Container(
+                                              width: 40,
+                                              height: 40,
+                                              decoration: BoxDecoration(
+                                                color: badgeBg,
+                                                borderRadius:
+                                                    BorderRadius.circular(12),
+                                              ),
+                                              child: Center(
+                                                child: Text(
+                                                  subject.letterGrade,
+                                                  style: TextStyle(
+                                                    fontSize: 16,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: badgeFg,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 10),
+                                        // Full-width bar row matching exact Figma spec
+                                        Row(
+                                          children: [
+                                            Expanded(
+                                              child: AnimatedProgressBar(
+                                                value: progress,
+                                                height: 6,
+                                                backgroundColor:
+                                                    AppColors.surfaceTrack,
+                                                color: barColor,
+                                              ),
+                                            ),
+                                            const SizedBox(width: 10),
+                                            SizedBox(
+                                              width: 66,
+                                              child: Text(
+                                                'Score ${subject.score.toStringAsFixed(0)}',
+                                                textAlign: TextAlign.right,
+                                                style: TextStyle(
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: metricColor,
+                                                  fontFeatures:
+                                                      AppTextStyles.tabular,
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 8),
+                                            SizedBox(
+                                              width: 50,
+                                              child: Text(
+                                                'GPA ${subject.gpa.toStringAsFixed(1)}',
+                                                textAlign: TextAlign.right,
+                                                style: TextStyle(
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: metricColor,
+                                                  fontFeatures:
+                                                      AppTextStyles.tabular,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              }),
+                            ],
                           ),
-                        ],
-                      ),
-                    ),
-                  );
-                }),
-              ],
+                        ),
+                ),
             ],
           ),
         ),
@@ -400,9 +464,10 @@ class _ExamResultsScreenState extends State<ExamResultsScreen> {
           Text(
             value,
             style: const TextStyle(
-              fontSize: 20,
+              fontSize: 18,
               fontWeight: FontWeight.w700,
               color: Colors.white,
+              fontFeatures: AppTextStyles.tabular,
             ),
           ),
           const SizedBox(height: 2),
@@ -410,8 +475,8 @@ class _ExamResultsScreenState extends State<ExamResultsScreen> {
             label,
             textAlign: TextAlign.center,
             style: const TextStyle(
-              fontSize: 11.5,
-              color: AppColors.primaryTint,
+              fontSize: 11,
+              color: AppColors.primaryTintSoft,
             ),
           ),
         ],
@@ -440,43 +505,57 @@ class _ResultsNotPublishedView extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        const SizedBox(height: 16),
-        Container(
-          width: 120,
-          height: 120,
-          decoration: const BoxDecoration(
-            color: AppColors.primarySoft,
-            shape: BoxShape.circle,
-          ),
-          child: Center(
-            child: Container(
-              width: 74,
-              height: 74,
-              decoration: const BoxDecoration(
-                color: AppColors.surface,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.schedule_rounded,
-                size: 36,
-                color: AppColors.primary,
+        const SizedBox(height: 24),
+        GentleReveal(
+          fromScale: 0.88,
+          offsetY: 8,
+          child: Container(
+            width: 116,
+            height: 116,
+            decoration: BoxDecoration(
+              color: AppColors.primarySoft,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.primary.withValues(alpha: 0.08),
+                  blurRadius: 24,
+                  spreadRadius: 6,
+                ),
+              ],
+            ),
+            child: Center(
+              child: Container(
+                width: 72,
+                height: 72,
+                decoration: BoxDecoration(
+                  color: AppColors.primaryTint.withValues(alpha: 0.7),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.schedule_rounded,
+                  size: 32,
+                  color: AppColors.primary,
+                ),
               ),
             ),
           ),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 20),
         const Text(
           'Results not published yet',
-          style: AppTextStyles.heading,
+          style: AppTextStyles.screenTitle,
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 8),
-        Text(
-          'Your $semesterTitle results are currently being verified by the Academic Office. You will be notified as soon as they are published.',
-          style: AppTextStyles.body,
-          textAlign: TextAlign.center,
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Text(
+            'Your $semesterTitle results are still being verified by the Academic Office. We will notify you as soon as they are published.',
+            style: AppTextStyles.body.copyWith(color: AppColors.textSecondary),
+            textAlign: TextAlign.center,
+          ),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 28),
         AppCard(
           padding: const EdgeInsets.all(18),
           child: Column(
@@ -487,7 +566,7 @@ class _ResultsNotPublishedView extends StatelessWidget {
               _statusRow(
                 done: scoresEntered,
                 inProgress: false,
-                label: 'Scores entered by professor',
+                label: 'Scores entered by professors',
                 trailing: const Text(
                   'Done',
                   style: TextStyle(
@@ -502,7 +581,7 @@ class _ResultsNotPublishedView extends StatelessWidget {
                 done: false,
                 inProgress: verificationInProgress,
                 label: 'Results verification',
-                trailing: StatusBadge.warning('In progress'),
+                trailing: StatusBadge.primary('In progress'),
               ),
               const SizedBox(height: 14),
               _statusRow(
@@ -513,10 +592,11 @@ class _ResultsNotPublishedView extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 18),
         AppButton(
           label: 'Turn on result notifications',
-          icon: Icons.notifications_active_outlined,
+          icon: Icons.notifications_none_rounded,
+          outlined: true,
           isLoading: isLoading,
           onPressed: onTurnOnNotifications,
         ),
@@ -533,29 +613,33 @@ class _ResultsNotPublishedView extends StatelessWidget {
     return Row(
       children: [
         Container(
-          width: 24,
-          height: 24,
+          width: 22,
+          height: 22,
           decoration: BoxDecoration(
             color: done
-                ? AppColors.successSoft
-                : inProgress
-                    ? AppColors.warningSoft
-                    : AppColors.surfaceMuted,
+                ? AppColors.success
+                : Colors.transparent,
             shape: BoxShape.circle,
+            border: done
+                ? null
+                : Border.all(
+                    color: inProgress ? AppColors.primary : AppColors.border,
+                    width: 2,
+                  ),
           ),
           child: Center(
             child: done
                 ? const Icon(
                     Icons.check_rounded,
                     size: 14,
-                    color: AppColors.success,
+                    color: Colors.white,
                   )
                 : inProgress
                     ? Container(
                         width: 8,
                         height: 8,
                         decoration: const BoxDecoration(
-                          color: AppColors.warning,
+                          color: AppColors.primary,
                           shape: BoxShape.circle,
                         ),
                       )
@@ -568,7 +652,7 @@ class _ResultsNotPublishedView extends StatelessWidget {
             label,
             style: TextStyle(
               fontSize: 14,
-              fontWeight: FontWeight.w500,
+              fontWeight: done || inProgress ? FontWeight.w600 : FontWeight.w500,
               color: done || inProgress
                   ? AppColors.textPrimary
                   : AppColors.textMuted,
@@ -629,9 +713,7 @@ class _SubjectDetailSheet extends StatelessWidget {
                   ],
                 ),
               ),
-              StatusBadge.success(
-                'Grade ${subject.letterGrade}',
-              ),
+              StatusBadge.success('Grade ${subject.letterGrade}'),
             ],
           ),
           const SizedBox(height: 16),

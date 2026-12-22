@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
+import 'motion_kit.dart';
 
-/// Primary gradient CTA button and soft secondary button matching Figma.
+/// Primary gradient CTA button and soft secondary button matching Figma,
+/// with restrained tactile press compression and smooth spinner morph.
 class AppButton extends StatelessWidget {
   const AppButton({
     super.key,
@@ -11,6 +13,7 @@ class AppButton extends StatelessWidget {
     this.isLoading = false,
     this.icon,
     this.secondary = false,
+    this.outlined = false,
     this.height = 54,
   });
 
@@ -19,6 +22,7 @@ class AppButton extends StatelessWidget {
   final bool isLoading;
   final IconData? icon;
   final bool secondary;
+  final bool outlined;
   final double height;
 
   Widget _buildLabelRow(Color foreground) {
@@ -39,6 +43,7 @@ class AppButton extends StatelessWidget {
               style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w600,
+                letterSpacing: -0.1,
                 color: foreground,
               ),
             ),
@@ -52,47 +57,70 @@ class AppButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final disabled = isLoading || onPressed == null;
 
-    if (secondary) {
-      return SizedBox(
-        width: double.infinity,
-        height: height,
-        child: Material(
-          color: AppColors.surfaceMuted,
-          borderRadius: BorderRadius.circular(16),
-          child: InkWell(
-            onTap: disabled ? null : onPressed,
+    if (outlined) {
+      return PressableScale(
+        onTap: disabled ? null : onPressed,
+        scale: 0.975,
+        child: Container(
+          width: double.infinity,
+          height: height,
+          decoration: BoxDecoration(
+            color: AppColors.surface,
             borderRadius: BorderRadius.circular(16),
-            child: Center(child: _buildLabelRow(AppColors.textPrimary)),
+            border: Border.all(color: AppColors.cardBorder),
+            boxShadow: AppColors.cardShadow,
+          ),
+          child: Center(
+            child: isLoading
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.2,
+                      color: AppColors.primary,
+                    ),
+                  )
+                : _buildLabelRow(AppColors.textPrimary),
           ),
         ),
       );
     }
 
-    return Container(
-      width: double.infinity,
-      height: height,
-      decoration: BoxDecoration(
-        gradient: disabled ? null : AppColors.buttonGradient,
-        color: disabled ? AppColors.border : null,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: disabled
-            ? null
-            : [
-                BoxShadow(
-                  color: AppColors.primary.withValues(alpha: 0.28),
-                  blurRadius: 16,
-                  offset: const Offset(0, 8),
-                ),
-              ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: disabled ? null : onPressed,
+    if (secondary) {
+      return PressableScale(
+        onTap: disabled ? null : onPressed,
+        scale: 0.972,
+        child: Container(
+          width: double.infinity,
+          height: height,
+          decoration: BoxDecoration(
+            color: AppColors.surfaceMuted,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Center(child: _buildLabelRow(AppColors.textPrimary)),
+        ),
+      );
+    }
+
+    return PressableScale(
+      onTap: disabled ? null : onPressed,
+      scale: 0.975,
+      child: AnimatedContainer(
+        duration: AppMotion.fast,
+        width: double.infinity,
+        height: height,
+        decoration: BoxDecoration(
+          gradient: disabled ? null : AppColors.buttonGradient,
+          color: disabled ? AppColors.border : null,
           borderRadius: BorderRadius.circular(16),
-          child: Center(
+          boxShadow: disabled ? null : AppColors.primaryShadow,
+        ),
+        child: Center(
+          child: AnimatedSwitcher(
+            duration: AppMotion.fast,
             child: isLoading
                 ? const SizedBox(
+                    key: ValueKey('loading'),
                     width: 22,
                     height: 22,
                     child: CircularProgressIndicator(
@@ -100,7 +128,10 @@ class AppButton extends StatelessWidget {
                       color: Colors.white,
                     ),
                   )
-                : _buildLabelRow(Colors.white),
+                : KeyedSubtree(
+                    key: const ValueKey('label'),
+                    child: _buildLabelRow(Colors.white),
+                  ),
           ),
         ),
       ),

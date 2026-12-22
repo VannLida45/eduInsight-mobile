@@ -4,8 +4,8 @@ import '../../../../core/network/api_exception.dart';
 import '../../../../core/routes/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
-import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/circle_icon_button.dart';
+import '../../../../shared/widgets/motion_kit.dart';
 import '../../../auth/data/repositories/auth_repository.dart';
 import '../../../student/data/models/student_models.dart';
 import '../../../student/data/repositories/student_repository.dart';
@@ -212,7 +212,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final bottomReserve = widget.embedded ? 96.0 : 12.0;
+    final bottomReserve = widget.embedded ? 104.0 : 14.0;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -220,9 +220,9 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
         bottom: !widget.embedded,
         child: Column(
           children: [
-            // Header
+            // Exact Figma Chat Header
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
               child: Row(
                 children: [
                   CircleIconButton(
@@ -232,16 +232,16 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                   ),
                   const SizedBox(width: 12),
                   Container(
-                    width: 40,
-                    height: 40,
+                    width: 42,
+                    height: 42,
                     decoration: const BoxDecoration(
-                      gradient: AppColors.buttonGradient,
+                      gradient: AppColors.aiGradient,
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(
                       Icons.auto_awesome_rounded,
                       color: Colors.white,
-                      size: 20,
+                      size: 22,
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -249,7 +249,15 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('EduInsight AI', style: AppTextStyles.title),
+                        Text(
+                          'EduInsight AI',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                        SizedBox(height: 1),
                         Row(
                           children: [
                             CircleAvatar(
@@ -270,44 +278,58 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                       ],
                     ),
                   ),
-                  PopupMenuButton<String>(
-                    icon: const Icon(Icons.more_vert_rounded),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: const BoxDecoration(
+                      color: AppColors.surface,
+                      shape: BoxShape.circle,
+                      boxShadow: AppColors.cardShadow,
                     ),
-                    onSelected: (value) {
-                      switch (value) {
-                        case 'analytics':
-                          Navigator.pushNamed(context, AppRoutes.aiAnalytics);
-                        case 'plan':
-                          Navigator.pushNamed(context, AppRoutes.aiStudyPlan);
-                        case 'sessions':
-                          _showSessionsSheet();
-                        case 'new':
-                          setState(() {
-                            _sessionId = null;
-                            _messages.clear();
-                          });
-                      }
-                    },
-                    itemBuilder: (_) => const [
-                      PopupMenuItem(
-                        value: 'analytics',
-                        child: Text('AI Analytics'),
+                    child: PopupMenuButton<String>(
+                      padding: EdgeInsets.zero,
+                      icon: const Icon(
+                        Icons.more_vert_rounded,
+                        size: 20,
+                        color: AppColors.textPrimary,
                       ),
-                      PopupMenuItem(
-                        value: 'plan',
-                        child: Text('Study Recommendations'),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
                       ),
-                      PopupMenuItem(
-                        value: 'sessions',
-                        child: Text('Chat Sessions'),
-                      ),
-                      PopupMenuItem(
-                        value: 'new',
-                        child: Text('New Conversation'),
-                      ),
-                    ],
+                      onSelected: (value) {
+                        switch (value) {
+                          case 'analytics':
+                            Navigator.pushNamed(context, AppRoutes.aiAnalytics);
+                          case 'plan':
+                            Navigator.pushNamed(context, AppRoutes.aiStudyPlan);
+                          case 'sessions':
+                            _showSessionsSheet();
+                          case 'new':
+                            setState(() {
+                              _sessionId = null;
+                              _messages.clear();
+                            });
+                        }
+                      },
+                      itemBuilder: (_) => const [
+                        PopupMenuItem(
+                          value: 'analytics',
+                          child: Text('AI Analytics'),
+                        ),
+                        PopupMenuItem(
+                          value: 'plan',
+                          child: Text('Study Recommendations'),
+                        ),
+                        PopupMenuItem(
+                          value: 'sessions',
+                          child: Text('Chat Sessions'),
+                        ),
+                        PopupMenuItem(
+                          value: 'new',
+                          child: Text('New Conversation'),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -404,21 +426,32 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                         padding: const EdgeInsets.only(bottom: 14, left: 48),
                         child: Align(
                           alignment: Alignment.centerRight,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 12,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.primary,
-                              borderRadius: BorderRadius.circular(18),
-                            ),
-                            child: Text(
-                              msg.content,
-                              style: const TextStyle(
-                                fontSize: 14.5,
-                                height: 1.4,
-                                color: Colors.white,
+                          child: GentleReveal(
+                            key: ValueKey(msg.id),
+                            offsetY: 8,
+                            fromScale: 0.96,
+                            duration: const Duration(milliseconds: 240),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 10,
+                              ),
+                              decoration: const BoxDecoration(
+                                color: AppColors.primary,
+                                borderRadius: BorderRadius.only(
+                                  topLeft: Radius.circular(18),
+                                  topRight: Radius.circular(18),
+                                  bottomLeft: Radius.circular(18),
+                                  bottomRight: Radius.circular(6),
+                                ),
+                              ),
+                              child: Text(
+                                msg.content,
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  height: 1.43,
+                                  color: Colors.white,
+                                ),
                               ),
                             ),
                           ),
@@ -427,7 +460,12 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                     }
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 14),
-                      child: _AiBubbleShell(
+                      child: GentleReveal(
+                        key: ValueKey(msg.id),
+                        offsetY: 8,
+                        fromScale: 0.96,
+                        duration: const Duration(milliseconds: 280),
+                        child: _AiBubbleShell(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -547,6 +585,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                           ],
                         ),
                       ),
+                      ),
                     );
                   }),
 
@@ -557,14 +596,10 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            ),
+                            TypingDots(),
                             SizedBox(width: 10),
                             Text(
-                              'Analyzing your academic record...',
+                              'Analyzing your record',
                               style: AppTextStyles.caption,
                             ),
                           ],
@@ -575,25 +610,19 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
               ),
             ),
 
-            // Composer bar
+            // Exact Figma Composer bar
             Padding(
-              padding: EdgeInsets.fromLTRB(16, 4, 16, bottomReserve),
+              padding: EdgeInsets.fromLTRB(16, 6, 16, bottomReserve),
               child: Row(
                 children: [
                   Expanded(
                     child: Container(
+                      height: 50,
                       padding: const EdgeInsets.symmetric(horizontal: 14),
                       decoration: BoxDecoration(
                         color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(28),
-                        border: Border.all(color: AppColors.cardBorder),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.textPrimary.withValues(alpha: 0.04),
-                            blurRadius: 12,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
+                        borderRadius: BorderRadius.circular(26),
+                        boxShadow: AppColors.cardShadow,
                       ),
                       child: Row(
                         children: [
@@ -603,12 +632,13 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                               textInputAction: TextInputAction.send,
                               onSubmitted: (v) => _sendPrompt(text: v),
                               decoration: const InputDecoration(
-                                hintText: 'Ask about your grades, credits...',
+                                hintText: 'Ask about your grades, credits…',
                                 hintStyle: TextStyle(
                                   fontSize: 14,
                                   color: AppColors.textMuted,
                                 ),
                                 fillColor: Colors.transparent,
+                                contentPadding: EdgeInsets.zero,
                                 border: InputBorder.none,
                                 enabledBorder: InputBorder.none,
                                 focusedBorder: InputBorder.none,
@@ -616,6 +646,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                             ),
                           ),
                           IconButton(
+                            visualDensity: VisualDensity.compact,
                             icon: const Icon(
                               Icons.history_rounded,
                               color: AppColors.textSecondary,
@@ -628,21 +659,16 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  GestureDetector(
+                  PressableScale(
+                    scale: 0.91,
                     onTap: () => _sendPrompt(text: _inputController.text),
                     child: Container(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        gradient: AppColors.buttonGradient,
+                      width: 50,
+                      height: 50,
+                      decoration: const BoxDecoration(
+                        color: AppColors.primary,
                         shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.primary.withValues(alpha: 0.3),
-                            blurRadius: 12,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
+                        boxShadow: AppColors.primaryShadow,
                       ),
                       child: const Icon(
                         Icons.send_rounded,
@@ -675,7 +701,7 @@ class _AiBubbleShell extends StatelessWidget {
           width: 28,
           height: 28,
           decoration: const BoxDecoration(
-            color: AppColors.primary,
+            gradient: AppColors.aiGradient,
             shape: BoxShape.circle,
           ),
           child: const Icon(
@@ -685,10 +711,19 @@ class _AiBubbleShell extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 8),
-        Expanded(
-          child: AppCard(
-            padding: const EdgeInsets.all(16),
-            borderRadius: 20,
+        Flexible(
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: const BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.only(
+                topLeft: Radius.circular(18),
+                topRight: Radius.circular(18),
+                bottomRight: Radius.circular(18),
+                bottomLeft: Radius.circular(6),
+              ),
+              boxShadow: AppColors.cardShadow,
+            ),
             child: child,
           ),
         ),

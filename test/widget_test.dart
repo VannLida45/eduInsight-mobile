@@ -213,16 +213,17 @@ void main() {
     await tester.pumpWidget(const EduInsightApp());
     expect(find.text('Student Academic Portal'), findsOneWidget);
 
-    await tester.pump(const Duration(milliseconds: 900));
+    await tester.pump(const Duration(milliseconds: 1600));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 600));
 
-    expect(find.text('Welcome back 👋'), findsOneWidget);
+    expect(find.text('Welcome back'), findsOneWidget);
     expect(find.text('Sign in'), findsOneWidget);
     expect(find.text('Forgot password?'), findsOneWidget);
 
     await tester.tap(find.text('Forgot password?'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
 
     expect(find.text('Send code'), findsOneWidget);
     expect(find.text('Step 1 of 3'), findsOneWidget);
@@ -346,6 +347,7 @@ void main() {
       ),
     );
 
+    await tester.pumpAndSettle();
     expect(find.text('72%'), findsOneWidget);
     expect(find.text('Results'), findsOneWidget);
     await tester.tap(find.text('Results'));

@@ -6,6 +6,7 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/circle_icon_button.dart';
 import '../../../../shared/widgets/gpa_charts.dart';
+import '../../../../shared/widgets/motion_kit.dart';
 import '../../../../shared/widgets/status_badge.dart';
 import '../../../student/data/models/student_models.dart';
 import '../../../student/data/repositories/student_repository.dart';
@@ -286,31 +287,21 @@ class _AiAnalyticsScreenState extends State<AiAnalyticsScreen> {
                                   ],
                                 ),
                                 const SizedBox(height: 6),
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(999),
-                                  child: LinearProgressIndicator(
-                                    value: (sub.score / 100).clamp(0.0, 1.0),
-                                    minHeight: 7,
-                                    backgroundColor: AppColors.surfaceMuted,
-                                    valueColor: AlwaysStoppedAnimation<Color>(
-                                      belowAvg
-                                          ? AppColors.warning
-                                          : AppColors.primary,
-                                    ),
-                                  ),
+                                AnimatedProgressBar(
+                                  value: (sub.score / 100).clamp(0.0, 1.0),
+                                  height: 7,
+                                  backgroundColor: AppColors.surfaceTrack,
+                                  color: belowAvg
+                                      ? AppColors.warning
+                                      : AppColors.primary,
                                 ),
                                 const SizedBox(height: 4),
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(999),
-                                  child: LinearProgressIndicator(
-                                    value: (classAvg / 100).clamp(0.0, 1.0),
-                                    minHeight: 5,
-                                    backgroundColor: AppColors.surfaceMuted,
-                                    valueColor:
-                                        const AlwaysStoppedAnimation<Color>(
-                                      Color(0xFFCBD5E1),
-                                    ),
-                                  ),
+                                AnimatedProgressBar(
+                                  value: (classAvg / 100).clamp(0.0, 1.0),
+                                  height: 5,
+                                  backgroundColor: AppColors.surfaceTrack,
+                                  color: AppColors.slateBar,
+                                  duration: const Duration(milliseconds: 520),
                                 ),
                               ],
                             ),

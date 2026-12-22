@@ -7,6 +7,7 @@ import '../../../../core/network/api_exception.dart';
 import '../../../../core/routes/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/app_button.dart';
+import '../../../../shared/widgets/motion_kit.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../widgets/auth_hero_scaffold.dart';
 import 'set_new_password_screen.dart';
@@ -38,6 +39,7 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
 
   Timer? _timer;
   int _secondsRemaining = 300;
+  int _shakeTrigger = 0;
   bool _isLoading = false;
   bool _isResending = false;
   String? _errorMessage;
@@ -46,6 +48,11 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
   void initState() {
     super.initState();
     _startTimer();
+    for (final node in _focusNodes) {
+      node.addListener(() {
+        if (mounted) setState(() {});
+      });
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _focusNodes.first.requestFocus();
     });
@@ -91,7 +98,6 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
     setState(() => _errorMessage = null);
 
     if (value.length > 1) {
-      // Handle paste of full 6-digit code
       final digits = value.replaceAll(RegExp(r'\D'), '');
       for (var i = 0; i < 6 && i < digits.length; i++) {
         _controllers[i].text = digits[i];
@@ -111,7 +117,10 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
   Future<void> _onVerify() async {
     final code = _otpCode;
     if (code.length < 6) {
-      setState(() => _errorMessage = 'Please enter all 6 digits.');
+      setState(() {
+        _errorMessage = 'Please enter all 6 digits.';
+        _shakeTrigger++;
+      });
       return;
     }
 
@@ -161,7 +170,10 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
       }
     } on ApiException catch (e) {
       if (!mounted) return;
-      setState(() => _errorMessage = e.message);
+      setState(() {
+        _errorMessage = e.message;
+        _shakeTrigger++;
+      });
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -182,7 +194,9 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
       _startTimer();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('A new 6-digit code was sent to ${widget.args.email}')),
+        SnackBar(
+          content: Text('A new 6-digit code was sent to ${widget.args.email}'),
+        ),
       );
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -222,13 +236,21 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: List.generate(6, (i) => _OtpDigitBox(
-              controller: _controllers[i],
-              focusNode: _focusNodes[i],
-              onChanged: (v) => _onDigitChanged(i, v),
-            )),
+          ShakeOnTrigger(
+            trigger: _shakeTrigger,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: List.generate(
+                6,
+                (i) => _OtpDigitBox(
+                  controller: _controllers[i],
+                  focusNode: _focusNodes[i],
+                  isFocused: _focusNodes[i].hasFocus,
+                  hasValue: _controllers[i].text.isNotEmpty,
+                  onChanged: (v) => _onDigitChanged(i, v),
+                ),
+              ),
+            ),
           ),
           const SizedBox(height: 16),
           SizedBox(
@@ -240,8 +262,10 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
               runSpacing: 8,
               children: [
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.warningSoft,
                     borderRadius: BorderRadius.circular(999),
@@ -263,6 +287,7 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                           color: AppColors.warningText,
+                          fontFeatures: [FontFeature.tabularFigures()],
                         ),
                       ),
                     ],
@@ -344,49 +369,76 @@ class _OtpDigitBox extends StatelessWidget {
   const _OtpDigitBox({
     required this.controller,
     required this.focusNode,
+    required this.isFocused,
+    required this.hasValue,
     required this.onChanged,
   });
 
   final TextEditingController controller;
   final FocusNode focusNode;
+  final bool isFocused;
+  final bool hasValue;
   final ValueChanged<String> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: 48,
-      height: 58,
-      child: TextField(
-        controller: controller,
-        focusNode: focusNode,
-        textAlign: TextAlign.center,
-        keyboardType: TextInputType.number,
-        maxLength: 6,
-        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-        style: const TextStyle(
-          fontSize: 22,
-          fontWeight: FontWeight.w700,
-          color: AppColors.primaryDark,
+    final fillColor = isFocused
+        ? AppColors.surface
+        : hasValue
+            ? AppColors.primarySoft
+            : AppColors.surfaceMuted;
+
+    return AnimatedScale(
+      scale: isFocused ? 1.04 : 1.0,
+      duration: AppMotion.fast,
+      curve: AppMotion.settle,
+      child: AnimatedContainer(
+        duration: AppMotion.fast,
+        curve: AppMotion.crisp,
+        width: 48,
+        height: 58,
+        decoration: BoxDecoration(
+          color: fillColor,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: isFocused ? AppColors.primary : Colors.transparent,
+            width: 1.8,
+          ),
+          boxShadow: isFocused
+              ? [
+                  BoxShadow(
+                    color: AppColors.primary.withValues(alpha: 0.14),
+                    spreadRadius: 3,
+                  ),
+                ]
+              : null,
         ),
-        decoration: InputDecoration(
-          counterText: '',
-          contentPadding: EdgeInsets.zero,
-          filled: true,
-          fillColor: AppColors.surfaceMuted,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide.none,
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide.none,
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: AppColors.primary, width: 1.8),
+        child: Center(
+          child: TextField(
+            controller: controller,
+            focusNode: focusNode,
+            textAlign: TextAlign.center,
+            keyboardType: TextInputType.number,
+            maxLength: 6,
+            cursorColor: AppColors.primary,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            style: const TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w700,
+              color: AppColors.primaryDark,
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
+            decoration: const InputDecoration(
+              counterText: '',
+              contentPadding: EdgeInsets.zero,
+              filled: false,
+              border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+            ),
+            onChanged: onChanged,
           ),
         ),
-        onChanged: onChanged,
       ),
     );
   }

@@ -11,6 +11,7 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/circle_icon_button.dart';
 import '../../../../shared/widgets/edu_logo_mark.dart';
+import '../../../../shared/widgets/motion_kit.dart';
 import '../../../../shared/widgets/status_badge.dart';
 import '../../../auth/data/models/user_model.dart';
 import '../../data/models/student_models.dart';
@@ -227,22 +228,10 @@ class _TranscriptScreenState extends State<TranscriptScreen> {
 
               const Text('Transcript type', style: AppTextStyles.title),
               const SizedBox(height: 10),
-              Container(
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceMuted,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Row(
-                  children: [
-                    _typeTab('Unofficial', _isUnofficial, () {
-                      setState(() => _isUnofficial = true);
-                    }),
-                    _typeTab('Official', !_isUnofficial, () {
-                      setState(() => _isUnofficial = false);
-                    }),
-                  ],
-                ),
+              SlidingSegmentedControl(
+                labels: const ['Unofficial', 'Official'],
+                selectedIndex: _isUnofficial ? 0 : 1,
+                onChanged: (i) => setState(() => _isUnofficial = i == 0),
               ),
               const SizedBox(height: 18),
 
@@ -322,42 +311,6 @@ class _TranscriptScreenState extends State<TranscriptScreen> {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _typeTab(String label, bool selected, VoidCallback onTap) {
-    return Expanded(
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          decoration: BoxDecoration(
-            color: selected ? AppColors.surface : Colors.transparent,
-            borderRadius: BorderRadius.circular(11),
-            boxShadow: selected
-                ? [
-                    BoxShadow(
-                      color: AppColors.textPrimary.withValues(alpha: 0.05),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ]
-                : null,
-          ),
-          child: Center(
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: selected
-                    ? AppColors.textPrimary
-                    : AppColors.textSecondary,
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }
