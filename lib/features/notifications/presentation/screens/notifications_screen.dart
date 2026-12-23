@@ -5,10 +5,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/network/api_exception.dart';
 import '../../../../core/push/push_service.dart';
+import '../../../../core/routes/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/motion_kit.dart';
+import '../../../../shared/widgets/status_badge.dart';
 import '../../../student/data/models/student_models.dart';
 import '../../../student/data/repositories/student_repository.dart';
 
@@ -124,6 +127,52 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     try {
       await _repository.markNotificationRead(item.id);
     } catch (_) {}
+  }
+
+  void _openNotificationDetail(AppNotification item) {
+    _markRead(item);
+    final (icon, bg, fg) = _styleFor(item);
+    final (actionLabel, actionIcon, actionRoute) = _actionFor(item);
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => _NotificationDetailSheet(
+        item: item,
+        icon: icon,
+        iconBg: bg,
+        iconColor: fg,
+        actionLabel: actionLabel,
+        actionIcon: actionIcon,
+        onAction: actionRoute == null
+            ? null
+            : () {
+                Navigator.pop(ctx);
+                Navigator.pushNamed(context, actionRoute);
+              },
+      ),
+    );
+  }
+
+  (String?, IconData?, String?) _actionFor(AppNotification item) {
+    final lower = item.title.toLowerCase();
+    if (lower.contains('exam scheduled') || lower.contains('exam schedule')) {
+      return ('View exam schedule', Icons.calendar_today_outlined, AppRoutes.examSchedule);
+    }
+    if (lower.contains('result') || lower.contains('grade')) {
+      return ('View exam results', Icons.show_chart_rounded, AppRoutes.results);
+    }
+    if (item.category == 'AI') {
+      return ('Open study plan', Icons.auto_awesome_rounded, AppRoutes.aiStudyPlan);
+    }
+    if (lower.contains('announcement')) {
+      return ('View announcements', Icons.campaign_outlined, AppRoutes.announcements);
+    }
+    return (null, null, null);
   }
 
   Future<void> _deleteItem(AppNotification item) async {
@@ -393,7 +442,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           ),
         ),
         child: AppCard(
-          onTap: () => _markRead(item),
+          onTap: () => _openNotificationDetail(item),
           padding: const EdgeInsets.all(16),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -439,6 +488,113 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     Text(item.body, style: AppTextStyles.caption),
                   ],
                 ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NotificationDetailSheet extends StatelessWidget {
+  const _NotificationDetailSheet({
+    required this.item,
+    required this.icon,
+    required this.iconBg,
+    required this.iconColor,
+    this.actionLabel,
+    this.actionIcon,
+    this.onAction,
+  });
+
+  final AppNotification item;
+  final IconData icon;
+  final Color iconBg;
+  final Color iconColor;
+  final String? actionLabel;
+  final IconData? actionIcon;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final timestamp = item.createdAt != null
+        ? DateFormat('d MMM yyyy · hh:mm a').format(item.createdAt!)
+        : 'Notification';
+
+    return SafeArea(
+      top: false,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(context).size.height * 0.8,
+        ),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppColors.border,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: iconBg,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Icon(icon, size: 22, color: iconColor),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        StatusBadge(
+                          label: item.category,
+                          backgroundColor: iconBg,
+                          textColor: iconColor,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(timestamp, style: AppTextStyles.caption),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Text(item.title, style: AppTextStyles.title),
+              const SizedBox(height: 10),
+              Text(
+                item.body.isNotEmpty
+                    ? item.body
+                    : 'No additional details provided.',
+                style: AppTextStyles.body.copyWith(height: 1.55),
+              ),
+              const SizedBox(height: 22),
+              if (actionLabel != null && onAction != null) ...[
+                AppButton(
+                  label: actionLabel!,
+                  icon: actionIcon,
+                  onPressed: onAction,
+                ),
+                const SizedBox(height: 10),
+              ],
+              AppButton(
+                label: 'Close',
+                secondary: true,
+                onPressed: () => Navigator.pop(context),
               ),
             ],
           ),

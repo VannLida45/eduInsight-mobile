@@ -153,19 +153,27 @@ void main() {
     expect(find.text('Study plan ready'), findsNothing);
   });
 
-  testWidgets('tapping a card marks it read via API', (tester) async {
+  testWidgets('tapping a card marks it read and opens its detail sheet',
+      (tester) async {
     await pumpScreen(tester);
 
     await tester.tap(find.text('Results published'));
     await tester.pumpAndSettle();
     expect(backend.requests, contains('POST /me/notifications/n1/read'));
     expect(unreadEvents.last, 1);
+    expect(find.text('Close'), findsOneWidget);
+    expect(find.text('View exam results'), findsOneWidget);
 
-    // Tapping an already-read item does not call the API again.
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    expect(find.text('Close'), findsNothing);
+
+    // Tapping an already-read item opens details without calling the API again.
     backend.requests.clear();
     await tester.tap(find.text('Results published'));
     await tester.pumpAndSettle();
     expect(backend.requests, isEmpty);
+    expect(find.text('Close'), findsOneWidget);
   });
 
   testWidgets('Mark all read calls read-all and clears unread', (tester) async {
